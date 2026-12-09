@@ -46,12 +46,12 @@ function App() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [detailId, setDetailId] = useState(() => new URLSearchParams(window.location.search).get('wallpaper'));
   useEffect(() => { const pop = () => { setDetailId(new URLSearchParams(window.location.search).get('wallpaper')); setSelectedProduct(null); }; window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop); }, []);
-  useEffect(() => { if (detailId) setSelectedProduct(catalog.find(p => p.id === detailId && p.category === 'ai') || null); }, [detailId, catalog]);
   function openProduct(p) { if (p.category === 'ai') { history.pushState(null, '', '/?wallpaper=' + encodeURIComponent(p.id)); setDetailId(p.id); window.scrollTo(0,0); } setSelectedProduct(p); }
 
   const [wallpaperPreviewSelection, setWallpaperPreviewSelection] = useState(null);
   const [cart, setCart] = useState([]);
   const [catalog, setCatalog] = useState([]);
+  useEffect(() => { if (detailId) setSelectedProduct(catalog.find(p => p.id === detailId && p.category === 'ai') || null); }, [detailId, catalog]);
   const [catalogLoading, setCatalogLoading] = useState(Boolean(supabase));
   const [catalogError, setCatalogError] = useState('');
   const [user, setUser] = useState(null);
@@ -228,11 +228,11 @@ function App() {
         onSelectionChange={() => setDirectCheckoutMessage('')} authOpen={authOpen} /> : <>
       <div className="announcement"><Sparkles size={14} /> A WORLD OF CREATIVE POSSIBILITIES <span>—</span> Digital assets for extraordinary ideas</div>
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Nexora home"><span className="brand-mark"><Gem size={21} /></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a>
+        <a className="brand" href="/" aria-label="Nexora home"><span className="brand-mark"><Gem size={21} /></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a>
         <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
-          <a href="#catalog" onClick={() => setMobileMenu(false)}>Explore</a>
-          <a href="#categories" onClick={() => setMobileMenu(false)}>Categories</a><a href="#catalog" onClick={() => {setActiveCategory("free");setTheme("all");setPriceFilter("all");setSearch("");setMobileMenu(false);}}>Free Downloads</a>
-          <a href={mobileGalleryPath}>Mobile Wallpapers</a><a href="#about" onClick={() => setMobileMenu(false)}>About</a>
+          <a href="/#catalog" onClick={() => setMobileMenu(false)}>Explore</a>
+          <a href="/#categories" onClick={() => setMobileMenu(false)}>Categories</a><a href="#catalog" onClick={() => {setActiveCategory("free");setTheme("all");setPriceFilter("all");setSearch("");setMobileMenu(false);}}>Free Downloads</a>
+          <a href={mobileGalleryPath}>Mobile Wallpapers</a><a href="/#about" onClick={() => setMobileMenu(false)}>About</a>
         </nav>
         <div className="top-actions">
           <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); } }} placeholder="Search digital assets..." aria-label="Search products" /></label>
@@ -261,7 +261,7 @@ function App() {
           <div className="hero-index"><span>01</span> / 04 <div /></div>
         </section>
 
-        <section className="category-strip" id="categories"><div className="gallery-chips">{[['all','All'],['anime','Anime'],['cars','Cars'],['landscape','Landscapes']].map(([id,label]) => <button key={id} aria-pressed={theme===id} onClick={()=>{setActiveCategory(id==='all'?'all':'ai');setTheme(id);setPriceFilter('all');}}>{label}</button>)}<button onClick={()=>{setActiveCategory('free');setTheme('all');setPriceFilter('free');}}>Free HD</button><button onClick={()=>{setActiveCategory('ai');setTheme('all');setPriceFilter('paid');}}>Premium 4K</button><a href={mobileGalleryPath}>Mobile</a></div>
+        <section className="category-strip" id="categories"><div className="gallery-chips">{[['all','All'],['anime','Anime'],['cars','Cars'],['landscape','Landscapes']].map(([id,label]) => <button key={id} aria-pressed={theme===id} onClick={()=>{setActiveCategory(id==='all'?'all':'ai');setTheme(id);setPriceFilter('all');}}>{label}</button>)}<button onClick={()=>{setActiveCategory('free');setTheme('all');setPriceFilter('free');}}>Free HD</button><button onClick={()=>{setActiveCategory('ai');setTheme('all');setPriceFilter('paid');}}>Premium 4K</button><a href={mobileGalleryPath}>Mobile</a><button onClick={()=>{setActiveCategory('3d');setTheme('all');setPriceFilter('all');}}>3D Assets</button><button onClick={()=>{setActiveCategory('roblox');setTheme('all');setPriceFilter('all');}}>Roblox</button><button onClick={()=>{setActiveCategory('bundles');setTheme('all');setPriceFilter('all');}}>Bundles</button></div>
           <div className="section-kicker">EXPLORE BY CATEGORY</div>
           <div className="category-list">
             <button onClick={() => {setActiveCategory('ai');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><ImageIcon /></span><span>Wallpapers<small>Individual digital artworks</small></span><ArrowUpRight size={16}/></button>
