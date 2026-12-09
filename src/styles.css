@@ -94,3 +94,40 @@
 .card-description button:hover{color:#f0dfff}
 .card-description button:focus-visible{outline:2px solid #b78cff;outline-offset:2px;border-radius:3px}
 @media(max-width:680px){.card-description p{font-size:11px}.card-description button{min-height:34px}}
+
+/* Nexora image-first desktop gallery */
+.gallery-hero.hero{min-height:0;display:block;padding:30px 5% 18px;background:var(--bg)}
+.gallery-hero .hero-visual,.gallery-hero .hero-index,.gallery-hero .hero-noise,.gallery-hero .hero-proof,.gallery-hero .hero-buttons,.gallery-hero .phone-gallery-entry,.gallery-hero .eyebrow{display:none}
+.gallery-hero h1{font-size:clamp(26px,4vw,42px);letter-spacing:-1.4px;margin:0 0 8px}
+.gallery-hero .hero-copy>p{max-width:none;margin:0;font-size:14px}
+.category-strip{padding:12px 5% 20px;background:var(--bg)}
+.gallery-chips{display:flex;gap:8px;overflow:auto;padding:4px 0 12px;scrollbar-width:thin}
+.gallery-chips button,.gallery-chips a{flex:none;border:1px solid var(--line);border-radius:20px;padding:9px 16px;background:var(--panel);color:#e8dff3;font-size:13px}
+.gallery-chips button[aria-pressed=true]{border-color:var(--purple);color:var(--lav)}
+.category-strip .section-kicker,.category-list{display:none}
+.catalog.section-wrap{padding:24px 5% 60px}
+.gallery-feature{margin-bottom:30px;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+.gallery-feature>.section-kicker{grid-row:1}
+.gallery-feature>button{grid-column:1;grid-row:2}
+.gallery-recent{grid-column:2;grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gallery-feature button{position:relative;display:block;overflow:hidden;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:white;text-align:left;aspect-ratio:16/9}
+.gallery-feature button img{width:100%;height:100%;display:block;object-fit:cover}
+.gallery-feature button span{position:absolute;bottom:0;left:0;right:0;padding:20px 10px 8px;background:linear-gradient(transparent,#000d);font-size:12px}
+.product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 14px}
+.wallpaper-card .product-image-button,.wallpaper-related .product-image-button{height:auto;aspect-ratio:16/9;border-radius:12px}
+.wallpaper-card .product-cover,.wallpaper-related .product-cover{width:100%;height:100%;object-fit:cover}
+.wallpaper-card .product-meta,.wallpaper-card .product-bottom,.wallpaper-card .card-description{display:none}
+.wallpaper-card .product-title{display:block;margin:8px 0 0;font-size:13px;text-align:left}
+.wallpaper-card .product-badge{left:auto;right:10px;background:#17121fdd;color:#fff}
+.wallpaper-detail-page{padding:24px 5% 60px}
+.wallpaper-detail-layout.product-modal{display:flex;flex-direction:column;width:100%;max-width:1100px;margin:auto;padding:0;background:none;border:0;gap:20px}
+.wallpaper-detail-layout>.modal-close{display:none}
+.wallpaper-detail-header{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.wallpaper-detail-header h1{font-size:clamp(24px,4vw,38px);width:100%;order:2;margin:8px 0}
+.wallpaper-detail-layout .modal-cover{height:auto;max-height:75vh;object-fit:contain;border-radius:14px;background:#100d17}
+.wallpaper-detail-layout .modal-info{padding:20px;background:var(--panel);border-radius:14px}
+.wallpaper-detail-layout .modal-info h2{display:none}
+.wallpaper-related h2{font-size:22px;margin:8px 0 16px}
+.wallpaper-related .quick-view{opacity:1;transform:none}
+@media(max-width:1000px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.gallery-feature{display:flex;flex-direction:column}.gallery-recent{display:grid}.product-grid{gap:12px 8px}.gallery-hero.hero{padding-top:22px}.wallpaper-detail-page{padding:15px 4% 35px}.wallpaper-card .product-title{font-size:11px}}
