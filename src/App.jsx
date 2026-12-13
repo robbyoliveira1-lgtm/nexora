@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Download,
   Gamepad2, Gem, Image as ImageIcon, Layers3, Menu, Search,
-  ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X, CreditCard, Sun, Moon
+  ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X, CreditCard, Sun, Moon, Send
 } from 'lucide-react';
 import { categories } from './data/products.js';
 import MobileWallpapers from './components/MobileWallpapers.jsx';
@@ -236,6 +236,7 @@ function App() {
           <a href="/#catalog" onClick={() => setMobileMenu(false)}>Explore</a>
           <a href="/#categories" onClick={() => setMobileMenu(false)}>Categories</a><a href="#catalog" onClick={() => {setActiveCategory("free");setTheme("all");setPriceFilter("all");setSearch("");setMobileMenu(false);}}>Free Downloads</a>
           <a href={mobileGalleryPath}>Mobile Wallpapers</a><a href="/#about" onClick={() => setMobileMenu(false)}>About</a>
+          <a href="https://t.me/nexorawallpaper" target="_blank" rel="noopener noreferrer" aria-label="Join Nexora Wallpapers on Telegram" style={{display:"inline-flex",alignItems:"center",gap:6,color:"#229ED9",fontWeight:700,whiteSpace:"nowrap"}}><Send size={16} aria-hidden="true" /> Telegram</a>
         </nav>
         <div className="top-actions">{themeSwitch}
           <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); } }} placeholder="Search digital assets..." aria-label="Search products" /></label>
@@ -301,7 +302,7 @@ function App() {
         <section className="trust-row"><div><ShieldCheck/><span><strong>Clear product details</strong><small>Know exactly what each product includes</small></span></div><div><Download/><span><strong>Digital products</strong><small>Digital files, ready to download</small></span></div><div><WandSparkles/><span><strong>Built for creators</strong><small>Resources for original projects</small></span></div></section>
       </main>
 
-      <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
+      <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="https://t.me/nexorawallpaper" target="_blank" rel="noopener noreferrer" aria-label="Join Nexora Wallpapers on Telegram" style={{display:"inline-flex",alignItems:"center",gap:6,color:"#229ED9",fontWeight:700,whiteSpace:"nowrap"}}><Send size={16} aria-hidden="true" /> Join our Telegram</a><a href="#catalog">Back to top ↑</a></footer>
 
       </>}
       {!galleryPage && selectedProduct && <div className={detailId ? "wallpaper-detail-page" : "modal-backdrop product-preview-backdrop"} onClick={detailId ? undefined : closeProduct}><section className={detailId ? "product-modal wallpaper-detail-layout" : "product-modal"} onClick={(e) => e.stopPropagation()}>{detailId && <div className="wallpaper-detail-header"><button className="button-quiet" onClick={closeProduct}>← Browse wallpapers</button><h1>{selectedProduct.title}</h1>{catalog.filter(p=>p.category==='ai' && p.id!==selectedProduct.id && p.cover_image_url).slice(0,1).map(p=><button key={p.id} className="account-button" onClick={()=>openProduct(p)}>Next wallpaper →</button>)}</div>}<button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{productPreview?.cover_image_url ? <img className="modal-cover" src={productPreview.cover_image_url} alt={selectedProduct.title + (showingPremiumPreview ? ' — watermarked premium preview' : '')} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span>{selectedProduct.price === 0 && selectedProduct.category === 'ai' ? <WallpaperEditionOptions
