@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, BookImage, Check, Gem, Search, Share2, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookImage, Check, Gem, Search, Share2, X, Send } from 'lucide-react';
 import DownloadOptions from './DownloadOptions.jsx';
 import { cleanWallpaperDescription, mobileCollectionCategory, mobileEditionCategory, mobileEditionSuffix, mobileGalleryPath, mobileProductId, mobileTag, wallpaperPath } from '../mobile-wallpaper-routes.js';
 import './MobileWallpapers.css';
@@ -90,6 +90,7 @@ export default function MobileWallpapers({ catalog, loading, error, user, onAcco
         <span className="phone-eyebrow">NEXORA / POCKET COLLECTION</span>
         <h1>Mobile Wallpapers</h1>
         <p>Give your lock screen a new look. Free HD picks and 4K editions.</p>
+        <a href="https://t.me/nexorawallpaper" target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",gap:6,color:"#229ED9",fontWeight:700,marginBottom:12}}><Send size={16} aria-hidden="true" /> Join our Telegram</a>
         <label className="phone-search"><Search size={18} aria-hidden="true" /><input aria-label="Search mobile wallpapers" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find your next background..." /></label>
       </div>
       <div className="phone-filters" aria-label="Wallpaper filters">
