@@ -7,7 +7,7 @@ import './MobileWallpapers.css';
 const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 const ratios = ['9 / 15', '9 / 16', '9 / 13', '9 / 17', '9 / 14', '9 / 16', '9 / 14'];
 
-export default function MobileWallpapers({ catalog, loading, error, user, onAccount, onDownloadSignIn, onLibrary, buyNow, busy, buying, checkoutMessage, onSelectionChange, authOpen }) {
+export default function MobileWallpapers({ catalog, loading, error, user, onAccount, onDownloadSignIn, onLibrary, buyNow, busy, buying, checkoutMessage, onSelectionChange, authOpen, themeSwitch }) {
   const [selectedId, setSelectedId] = useState(() => mobileProductId(window.location.pathname));
   const [search, setSearch] = useState('');
   const [tag, setTag] = useState('All');
@@ -83,8 +83,8 @@ export default function MobileWallpapers({ catalog, loading, error, user, onAcco
     <main ref={main} className="phone-gallery">
       <header className="phone-nav">
         <a href="/" className="phone-wordmark" aria-label="Nexora home"><Gem size={19} aria-hidden="true" />nexora</a>
-        {user ? <button type="button" className="phone-account" onClick={onLibrary}><BookImage size={16} aria-hidden="true" /> My Library</button>
-          : <button type="button" className="phone-account" onClick={onAccount}>Sign in</button>}
+        <div style={{display:"flex",alignItems:"center",gap:8}}>{themeSwitch}{user ? <button type="button" className="phone-account" onClick={onLibrary}><BookImage size={16} aria-hidden="true" /> My Library</button>
+          : <button type="button" className="phone-account" onClick={onAccount}>Sign in</button>}</div>
       </header>
       <div className="phone-intro">
         <span className="phone-eyebrow">NEXORA / POCKET COLLECTION</span>
