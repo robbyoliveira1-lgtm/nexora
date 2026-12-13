@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Download,
   Gamepad2, Gem, Image as ImageIcon, Layers3, Menu, Search,
-  ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X, CreditCard
+  ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X, CreditCard, Sun, Moon
 } from 'lucide-react';
 import { categories } from './data/products.js';
 import MobileWallpapers from './components/MobileWallpapers.jsx';
@@ -34,6 +34,9 @@ function ProductArt({ art }) {
 }
 
 function App() {
+  const [dayMode,setDayMode]=useState(()=>localStorage.getItem('nexora-site-theme')==='day');
+  useEffect(()=>{localStorage.setItem('nexora-site-theme',dayMode?'day':'night');document.documentElement.dataset.nexoraTheme=dayMode?'day':'night';return ()=>{delete document.documentElement.dataset.nexoraTheme}},[dayMode]);
+  const themeSwitch=<button type="button" className="site-theme-switch" role="switch" aria-checked={dayMode} aria-label="Day mode" title={dayMode?'Switch to night mode':'Switch to day mode'} onClick={()=>setDayMode(v=>!v)}>{dayMode?<Sun size={17}/>:<Moon size={17}/>}<span aria-hidden="true"/></button>;
   const galleryPage = isMobileGalleryPath(window.location.pathname);
   const [activeCategory, setActiveCategory] = useState('all');
   const [search, setSearch] = useState('');
@@ -225,7 +228,7 @@ function App() {
       {galleryPage ? <MobileWallpapers catalog={catalog} loading={catalogLoading} error={catalogError} user={user}
         onAccount={handleAccountAction} onDownloadSignIn={() => setAuthOpen(true)} onLibrary={() => setLibraryOpen(true)} buyNow={buyNow}
         busy={checkoutLoading} buying={checkoutMode === 'direct'} checkoutMessage={directCheckoutMessage}
-        onSelectionChange={() => setDirectCheckoutMessage('')} authOpen={authOpen} /> : <>
+        onSelectionChange={() => setDirectCheckoutMessage('')} authOpen={authOpen} themeSwitch={themeSwitch} /> : <>
       <div className="announcement"><Sparkles size={14} /> A WORLD OF CREATIVE POSSIBILITIES <span>—</span> Digital assets for extraordinary ideas</div>
       <header className="topbar">
         <a className="brand" href="/" aria-label="Nexora home"><span className="brand-mark"><Gem size={21} /></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a>
@@ -234,7 +237,7 @@ function App() {
           <a href="/#categories" onClick={() => setMobileMenu(false)}>Categories</a><a href="#catalog" onClick={() => {setActiveCategory("free");setTheme("all");setPriceFilter("all");setSearch("");setMobileMenu(false);}}>Free Downloads</a>
           <a href={mobileGalleryPath}>Mobile Wallpapers</a><a href="/#about" onClick={() => setMobileMenu(false)}>About</a>
         </nav>
-        <div className="top-actions">
+        <div className="top-actions">{themeSwitch}
           <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); } }} placeholder="Search digital assets..." aria-label="Search products" /></label>
           {user ? <>{isAdmin&&<button className="account-button" onClick={()=>setAdminOpen(true)}>Admin</button>}<button className="account-button" onClick={() => setLibraryOpen(true)}>My Library</button><button className="signout-button" onClick={handleAccountAction}>Sign out</button></> : <button className="account-button" onClick={handleAccountAction}>Sign in</button>}
           <button className="cart-button" onClick={() => document.getElementById('cart-panel')?.showModal()}><ShoppingBag size={17} /><span>Bag</span><b>{cart.length}</b></button>
