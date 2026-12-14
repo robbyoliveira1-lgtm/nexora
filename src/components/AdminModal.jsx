@@ -2,6 +2,8 @@ import {useEffect,useState} from 'react';
 import {supabase} from '../lib/supabase.js';
 import {X,Image,LayoutDashboard,Upload,Eye} from 'lucide-react';
 const apiBase=window.location.origin==='https://nexora3d.pages.dev'?'https://gift-hub.nexora3d.workers.dev':'';
+function draftDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('nexora-admin-drafts',1);req.onupgradeneeded=()=>req.result.createObjectStore('drafts');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function draftIO(key,value){const db=await draftDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('drafts',value===undefined?'readonly':'readwrite');const store=tx.objectStore('drafts');const req=value===undefined?store.get(key):value===null?store.delete(key):store.put(value,key);tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{db.close()}}
 async function encode(image,w,h,type,quality=.93,center=.5){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const ctx=canvas.getContext('2d');const scale=Math.max(w/image.width,h/image.height),sw=w/scale,sh=h/scale;
@@ -15,6 +17,7 @@ export default function AdminModal({onClose}){
  useEffect(()=>{supabase.from('products').select('id,title,description,price_cents,is_published').eq('category','ai').then(({data})=>setItems(data??[]))},[]);
  const [aiStatus,setAiStatus]=useState('');
  const [prompt,setPrompt]=useState(''),[style,setStyle]=useState('Anime'),[ratio,setRatio]=useState('16:9');
+ useEffect(()=>{let live=true;(async()=>{try{const {data}=await supabase.auth.getUser();if(!data.user)return;const d=await draftIO(data.user.id);if(live&&d?.file){setFile(d.file);setTitle(d.title);setId(d.id);setDescription(d.description);setPrice(d.price);setPrompt(d.prompt);setStyle(d.style);setRatio(d.ratio);setAiStatus('Imagem recuperada do rascunho local.')}}catch{}})();return()=>{live=false}},[]);
  async function generate(){
   setBusy(true);setAiStatus('Gerando imagem com IA…');setMessage('Gerando imagem com IA…');
   try{
@@ -26,8 +29,10 @@ export default function AdminModal({onClose}){
    const dimensions={'16:9':[1280,720],'9:16':[720,1280],'3:4':[768,1024],'1:1':[1024,1024]};
    const bitmap=await createImageBitmap(blob);let cropped;
    try{cropped=await encode(bitmap,...dimensions[ratio],'image/jpeg',.96)}finally{bitmap.close()}
-   setFile(new File([cropped],'nexora-ai-'+Date.now()+'.jpg',{type:'image/jpeg'}));
-   setAiStatus('Imagem gerada! Confira a prévia abaixo.');setMessage('Imagem gerada. Confira a prévia e salve ou publique quando estiver pronta.');
+   const generated=new File([cropped],'nexora-ai-'+Date.now()+'.jpg',{type:'image/jpeg'});setFile(generated);
+   const autoTitle=title.trim()||prompt.trim().slice(0,100)+' — Wallpaper';const autoId=id||((autoTitle.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'wallpaper')+'-'+crypto.randomUUID().slice(0,8));const autoDescription=description.trim()||style+' wallpaper inspired by '+prompt.trim();setTitle(autoTitle);setId(autoId);setDescription(autoDescription);
+   const {data:owner}=await supabase.auth.getUser();let saved=false;try{if(owner.user){await draftIO(owner.user.id,{file:generated,title:autoTitle,id:autoId,description:autoDescription,price,prompt,style,ratio});saved=true}}catch{}
+   setAiStatus(saved?'Imagem gerada e guardada neste navegador.':'Imagem gerada; não foi possível guardar uma cópia local.');setMessage('Imagem gerada. Confira a prévia e salve ou publique quando estiver pronta.');
   }catch(e){setAiStatus('Erro: '+(e.message??'Falha na geração'));setMessage(e.message??'Falha na geração')}finally{setBusy(false)}
  }
  const choose=value=>{const p=items.find(x=>x.id===value);setFile(null);setId(value);setTitle(p?.title??'');setDescription(p?.description??'');setPrice(String((p?.price_cents??1000)/100));};
@@ -54,9 +59,9 @@ export default function AdminModal({onClose}){
   }
  }
  const preview=await upload('preview','jpg','jpg',await encode(image,800,450,'image/jpeg',.65));
- if(publish)await rpc('admin_publish_wallpaper',{p_id:id,p_cover:new URL(preview.url,apiBase||window.location.origin).href});
+ if(publish){await rpc('admin_publish_wallpaper',{p_id:id,p_cover:preview.url});try{const {data:owner}=await supabase.auth.getUser();if(owner.user)await draftIO(owner.user.id,null)}catch{};setItems(old=>[...old.filter(p=>p.id!==id),{id,title,description,price_cents:cents,is_published:true}]);}
  setMessage(publish?'Wallpaper HD JPG gratuito publicado. Atualize o catálogo.':cents===0?'Rascunho salvo com JPG HD.':'Rascunho salvo com sete versões. Publicação paga pendente.');
- }catch(e){setMessage(e.message??'Falha no envio.')}finally{image?.close();setBusy(false)}
+ }catch(e){setMessage('Erro ao salvar/publicar: '+(e.message??'Falha no envio.'))}finally{image?.close();setBusy(false)}
  }
  return <div className="nx-admin" role="dialog" aria-modal="true" aria-label="Painel de publicação">
  <style>{`
