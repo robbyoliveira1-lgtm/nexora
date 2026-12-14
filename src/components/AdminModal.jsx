@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {supabase} from '../lib/supabase.js';
 import {X,Image,LayoutDashboard,Upload,Eye} from 'lucide-react';
+const apiBase=window.location.origin==='https://nexora3d.pages.dev'?'https://gift-hub.nexora3d.workers.dev':'';
 async function encode(image,w,h,type,quality=.93,center=.5){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const ctx=canvas.getContext('2d');const scale=Math.max(w/image.width,h/image.height),sw=w/scale,sh=h/scale;
@@ -19,7 +20,7 @@ export default function AdminModal({onClose}){
   try{
    const {data}=await supabase.auth.getSession();const token=data.session?.access_token;if(!token)throw Error('Entre novamente.');
    const full=prompt.trim()+', '+style+' style, wallpaper composition for '+ratio+', no text, no watermark';
-   const res=await fetch('/api/admin/generate-image',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prompt:full})});
+   const res=await fetch(apiBase+'/api/admin/generate-image',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prompt:full})});
    if(!res.ok){let e;try{e=await res.json()}catch{}throw Error((e?.error??'Servidor não retornou uma resposta válida')+' (HTTP '+res.status+')');}
    const blob=await res.blob();if(blob.type!=='image/jpeg')throw Error('Imagem inválida');
    const dimensions={'16:9':[1280,720],'9:16':[720,1280],'3:4':[768,1024],'1:1':[1024,1024]};
@@ -42,7 +43,7 @@ export default function AdminModal({onClose}){
  const {data}=await supabase.auth.getSession();const token=data.session?.access_token;if(!token)throw Error('Entre novamente.');
  const rpc=async(name,args)=>{const {error}=await supabase.rpc(name,args);if(error)throw Error(error.message)};
  await rpc('admin_save_wallpaper',{p_id:id,p_title:title,p_description:description,p_price:cents});
- const upload=async(size,format,ext,body)=>{setMessage('Enviando '+size+' '+format+'…');const params=new URLSearchParams({product:id,size,format,ext});const r=await fetch('/api/admin/upload?'+params,{method:'POST',headers:{Authorization:'Bearer '+token},body});const result=await r.json();if(!r.ok)throw Error(result.error??'Falha no envio');return result};
+ const upload=async(size,format,ext,body)=>{setMessage('Enviando '+size+' '+format+'…');const params=new URLSearchParams({product:id,size,format,ext});const r=await fetch(apiBase+'/api/admin/upload?'+params,{method:'POST',headers:{Authorization:'Bearer '+token},body});const result=await r.json();if(!r.ok)throw Error(result.error??'Falha no envio');return result};
  const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[file.type];
  await upload('original','original',ext,file);
  if(cents===0){
@@ -53,7 +54,7 @@ export default function AdminModal({onClose}){
   }
  }
  const preview=await upload('preview','jpg','jpg',await encode(image,800,450,'image/jpeg',.65));
- if(publish)await rpc('admin_publish_wallpaper',{p_id:id,p_cover:preview.url});
+ if(publish)await rpc('admin_publish_wallpaper',{p_id:id,p_cover:new URL(preview.url,apiBase||window.location.origin).href});
  setMessage(publish?'Wallpaper HD JPG gratuito publicado. Atualize o catálogo.':cents===0?'Rascunho salvo com JPG HD.':'Rascunho salvo com sete versões. Publicação paga pendente.');
  }catch(e){setMessage(e.message??'Falha no envio.')}finally{image?.close();setBusy(false)}
  }
