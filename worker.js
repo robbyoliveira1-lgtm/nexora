@@ -14,7 +14,7 @@ export default {
   const url=new URL(request.url);
   const origin=request.headers.get('Origin');
   const pagesOrigin='https://nexora3d.pages.dev';
-  const adminRoute=['/api/admin/generate-image','/api/admin/upload'].includes(url.pathname);
+  const adminRoute=['/api/admin/generate-image','/api/admin/upload','/api/admin/gallery'].includes(url.pathname);
   if(adminRoute&&origin===pagesOrigin){
    const cors={'Access-Control-Allow-Origin':pagesOrigin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Vary':'Origin'};
    if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
@@ -54,6 +54,57 @@ async function handle(request,env){
     if(bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)return fail(502,'Invalid generated image');
     return new Response(bytes,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
    }catch{return fail(503,'Generation unavailable or quota exceeded');}
+  }
+  if(url.pathname==='/api/admin/gallery'){
+   if(request.method!=='POST')return fail(405,'Method not allowed');
+   if(request.headers.get('Origin')!==url.origin)return fail(403,'Forbidden');
+   const authorization=request.headers.get('Authorization');
+   if(!authorization||!/^Bearer [^ ]+$/.test(authorization))return fail(401,'Sign in');
+   try{
+    const headers={apikey:env.SUPABASE_PUBLIC_KEY,Authorization:authorization,'Content-Type':'application/json'};
+    const auth=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/is_store_admin',{method:'POST',headers,body:'{}'});
+    if(!auth.ok||await auth.json()!==true)return fail(403,'Administrator required');
+    const userResponse=await fetch(env.SUPABASE_URL+'/auth/v1/user',{headers});
+    if(!userResponse.ok)return fail(401,'Invalid session');
+    const user=await userResponse.json();
+    if(!/^[a-f0-9-]{36}$/i.test(user.id||''))return fail(401,'Invalid user');
+    const prefix='ai-gallery/'+user.id+'/';
+    const action=url.searchParams.get('action');
+    const id=url.searchParams.get('id')||'';
+    const validId=x=>typeof x==='string'&&/^[a-z0-9-]{2,80}$/.test(x);
+    const json=data=>Response.json(data,{headers:{'Cache-Control':'private, no-store'}});
+    if(action==='list'){
+     const cursor=url.searchParams.get('cursor')||undefined;
+     const page=await env.PRODUCTS.list({prefix,cursor,limit:100,include:['customMetadata']});
+     return json({items:page.objects.map(o=>({...o.customMetadata,id:o.key.slice(prefix.length),createdAt:o.customMetadata?.createdAt||o.uploaded.toISOString(),bytes:o.size})),cursor:page.truncated?page.cursor:null});
+    }
+    if(action==='get'){
+     if(!validId(id))return fail(400,'Invalid gallery ID');
+     const obj=await env.PRODUCTS.get(prefix+id);
+     return obj?new Response(obj.body,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}}):fail(404,'Gallery image not found');
+    }
+    if(action==='delete'){
+     const {ids}=await request.json();
+     if(!Array.isArray(ids)||!ids.length||ids.length>100||!ids.every(validId))return fail(400,'Invalid gallery IDs');
+     await env.PRODUCTS.delete([...new Set(ids)].map(x=>prefix+x));return json({ok:true});
+    }
+    if(action==='save'){
+     if(!validId(id))return fail(400,'Invalid gallery ID');
+     if(Number(request.headers.get('Content-Length'))>5100000)return fail(413,'Image too large');
+     const form=await request.formData(),file=form.get('file');
+     if(!(file instanceof Blob)||file.size<4||file.size>5000000)return fail(400,'Invalid gallery image');
+     const bytes=new Uint8Array(await file.arrayBuffer());
+     if(bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)return fail(400,'Invalid JPEG');
+     const meta=JSON.parse(String(form.get('metadata')||'{}'));
+     const metadata={};
+     for(const [k,max] of Object.entries({title:200,prompt:1800,description:2000,style:40,ratio:10,price:12,createdAt:40})){metadata[k]=String(meta[k]??'').slice(0,max)}
+     if(new TextEncoder().encode(JSON.stringify(metadata)).length>7800)return fail(400,'Metadata too long');
+     if(!metadata.createdAt)metadata.createdAt=new Date().toISOString();
+     await env.PRODUCTS.put(prefix+id,bytes,{httpMetadata:{contentType:'image/jpeg'},customMetadata:metadata});
+     return json({ok:true,id});
+    }
+    return fail(400,'Unknown gallery action');
+   }catch(e){console.error('Gallery request failed',e?.message);return fail(503,'Gallery unavailable');}
   }
   if(url.pathname==='/api/admin/upload'){
    if(request.method!=='POST')return fail(405,'Method not allowed');
