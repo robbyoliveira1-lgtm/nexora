@@ -24,7 +24,7 @@
   "vars": {
     "SUPABASE_URL": "https://khrjbdtlaojpgcbupyyk.supabase.co",
     "SUPABASE_PUBLIC_KEY": "sb_publishable_4agsXoGyhgqZtj-qR-ocpA_b6DAywdC",
-    "AI_GENERATION_ENABLED": "false"
+    "AI_GENERATION_ENABLED": "true"
   },
   "ai": {
     "binding": "AI"
