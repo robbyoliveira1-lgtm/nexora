@@ -12,6 +12,21 @@ const fail = (status,message) => Response.json({error:message},{status,headers:{
 export default {
  async fetch(request,env) {
   const url=new URL(request.url);
+  const origin=request.headers.get('Origin');
+  const pagesOrigin='https://nexora3d.pages.dev';
+  const adminRoute=['/api/admin/generate-image','/api/admin/upload'].includes(url.pathname);
+  if(adminRoute&&origin===pagesOrigin){
+   const cors={'Access-Control-Allow-Origin':pagesOrigin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Vary':'Origin'};
+   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+   const headers=new Headers(request.headers);headers.set('Origin',url.origin);
+   const response=await handle(new Request(request,{headers}),env);
+   const result=new Response(response.body,response);for(const [k,v] of Object.entries(cors))result.headers.set(k,v);return result;
+  }
+  return handle(request,env);
+ }
+};
+async function handle(request,env){
+  const url=new URL(request.url);
   if(url.pathname===hairProductPath || url.pathname===hairProductPath+'/') return serveHairPage(request,env);
   if(isMobileGalleryPath(url.pathname) || url.pathname===mobileSitemapPath) return serveMobileWallpaperRoute(request,env);
   if(url.pathname.startsWith('/api/preview/')){
@@ -101,5 +116,4 @@ export default {
    const filename=productId+'-'+(size==='hd'?(portrait?'720x1280':'1280x720'):size==='4k'&&portrait?'2160x3840':size)+'.'+safeExt;
    return new Response(file.body,{headers:{'Content-Type':size==='hd'?'image/jpeg':'application/octet-stream','Content-Disposition':'attachment; filename="'+filename+'"','Content-Length':String(file.size),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }catch{return fail(503,'Download unavailable');}
- }
-};
+}
