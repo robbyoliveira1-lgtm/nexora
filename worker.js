@@ -21,6 +21,25 @@ export default {
    const file=await env.PRODUCTS.get('previews/'+m[1]+'/'+m[2]+'.jpg');
    return file?new Response(file.body,{headers:{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}}):fail(404,'Not found');
   }
+  if(url.pathname==='/api/admin/generate-image'){
+   if(request.method!=='POST')return fail(405,'Method not allowed');
+   if(request.headers.get('Origin')!==url.origin)return fail(403,'Forbidden');
+   const authorization=request.headers.get('Authorization');
+   if(!authorization||!/^Bearer [^ ]+$/.test(authorization))return fail(401,'Sign in');
+   try{
+    const auth=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/is_store_admin',{method:'POST',headers:{apikey:env.SUPABASE_PUBLIC_KEY,Authorization:authorization,'Content-Type':'application/json'},body:'{}'});
+    if(!auth.ok||await auth.json()!==true)return fail(403,'Administrator required');
+    if(env.AI_GENERATION_ENABLED!=='true'||!env.AI)return fail(503,'AI generation disabled');
+    const raw=await request.text();if(raw.length>10000)return fail(413,'Request too large');
+    const {prompt}=JSON.parse(raw);
+    if(typeof prompt!=='string'||!prompt.trim()||prompt.length>2048)return fail(400,'Invalid prompt');
+    const result=await env.AI.run('@cf/black-forest-labs/flux-1-schnell',{prompt:prompt.trim(),steps:4});
+    if(typeof result?.image!=='string')return fail(502,'Invalid AI response');
+    const bytes=Uint8Array.from(atob(result.image),c=>c.charCodeAt(0));
+    if(bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)return fail(502,'Invalid generated image');
+    return new Response(bytes,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+   }catch{return fail(503,'Generation unavailable or quota exceeded');}
+  }
   if(url.pathname==='/api/admin/upload'){
    if(request.method!=='POST')return fail(405,'Method not allowed');
    if(request.headers.get('Origin')!==url.origin)return fail(403,'Forbidden');
