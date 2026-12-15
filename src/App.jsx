@@ -35,6 +35,12 @@ function ProductArt({ art }) {
 
 function App() {
   const [dayMode,setDayMode]=useState(()=>localStorage.getItem('nexora-site-theme')==='day');
+  useEffect(()=>{
+    const protectPreview=e=>{const target=e.target;if(target instanceof Element&&target.closest('img, .product-image-button, .phone-art, .phone-detail-image')&&!target.closest('.nx-admin'))e.preventDefault();};
+    document.addEventListener('contextmenu',protectPreview,true);
+    document.addEventListener('dragstart',protectPreview,true);
+    return ()=>{document.removeEventListener('contextmenu',protectPreview,true);document.removeEventListener('dragstart',protectPreview,true);};
+  },[]);
   useEffect(()=>{localStorage.setItem('nexora-site-theme',dayMode?'day':'night');document.documentElement.dataset.nexoraTheme=dayMode?'day':'night';return ()=>{delete document.documentElement.dataset.nexoraTheme}},[dayMode]);
   const themeSwitch=<button type="button" className="site-theme-switch" role="switch" aria-checked={dayMode} aria-label="Day mode" title={dayMode?'Switch to night mode':'Switch to day mode'} onClick={()=>setDayMode(v=>!v)}>{dayMode?<Sun size={17}/>:<Moon size={17}/>}<span aria-hidden="true"/></button>;
   const galleryPage = isMobileGalleryPath(window.location.pathname);
