@@ -10,15 +10,26 @@ async function encode(image,w,h,type,quality=.93,center=.5,watermark=false){
  const ctx=canvas.getContext('2d');const scale=Math.max(w/image.width,h/image.height),sw=w/scale,sh=h/scale;
  ctx.drawImage(image,(image.width-sw)*center,(image.height-sh)/2,sw,sh,0,0,w,h);
  if(watermark){
+  // Repeat the established NEXORA wordmark diagonally across the public preview.
+  const unit=Math.min(w,h);
+  const fontSize=Math.round(unit*.061),stepX=unit*.40,stepY=unit*.225;
   ctx.save();
-  ctx.translate(w/2,h/2);
-  ctx.rotate(-Math.PI/7);
+  ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/5.5);
+  ctx.font='700 '+fontSize+'px Arial, sans-serif';
   ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='800 '+Math.round(w*.12)+'px Arial, sans-serif';
-  ctx.lineWidth=Math.max(1,w*.002);
-  ctx.strokeStyle='rgba(0,0,0,.25)';
-  ctx.fillStyle='rgba(255,255,255,.38)';
-  ctx.strokeText('NEXORA',0,0);ctx.fillText('NEXORA',0,0);
+  ctx.lineJoin='round';ctx.lineWidth=Math.max(1,fontSize*.055);
+  ctx.strokeStyle='rgba(40,30,35,.55)';ctx.fillStyle='rgba(255,255,255,.49)';
+  const letters=[...'NEXORA'];const spacing=fontSize*.27;
+  const widths=letters.map(letter=>ctx.measureText(letter).width);
+  const total=widths.reduce((a,b)=>a+b,0)+spacing*(letters.length-1);
+  const extent=Math.hypot(w,h);
+  for(let row=-Math.ceil(extent/stepY);row<=Math.ceil(extent/stepY);row++){
+   for(let col=-Math.ceil(extent/stepX);col<=Math.ceil(extent/stepX);col++){
+    let x=col*stepX+(row%2)*stepX*.5-total/2;
+    const y=row*stepY;
+    letters.forEach((letter,i)=>{const center=x+widths[i]/2;ctx.strokeText(letter,center,y);ctx.fillText(letter,center,y);x+=widths[i]+spacing});
+   }
+  }
   ctx.restore();
  }
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Image conversion failed')),type,quality));
