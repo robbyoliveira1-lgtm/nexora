@@ -100,14 +100,15 @@ function App() {
   useEffect(() => {
     if (!supabase) return;
     let active = true;
-    supabase.from('products')
+    let revision=0;
+    const refresh=()=>{const current=++revision;return supabase.from('products')
       .select('id,title,description,category,price_cents,cover_image_url,created_at')
       .eq('is_published', true)
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
-        if (!active) return;
+        if (!active||current!==revision) return;
         if (error) setCatalogError('Não foi possível carregar os produtos.');
-        else setCatalog((data ?? []).map((item) => ({
+        else {setCatalogError('');setCatalog((data ?? []).map((item) => ({
           ...item,
           description: item.id === featuredWallpaper
             ? item.description.replace(/\s*Upscaled 4K UHD \(3840 × 2160, 16:9\)\./, '')
@@ -116,10 +117,17 @@ function App() {
           categoryLabel: categories.find((category) => category.id === item.category)?.label?.toUpperCase() ?? item.category.toUpperCase(),
           art: 'icons',
           format: item.category === 'ai' ? (item.price_cents === 0 ? 'Individual wallpaper · Free HD JPG' : 'Individual wallpaper · Available formats after purchase') : 'Digital product'
-        })));
+        })));}
         setCatalogLoading(false);
       });
-    return () => { active = false; };
+    };
+    const invalidate=()=>{void refresh()};
+    const onVisibility=()=>{if(document.visibilityState==='visible')invalidate()};
+    invalidate();
+    window.addEventListener('nexora-catalog-changed',invalidate);
+    window.addEventListener('focus',invalidate);
+    document.addEventListener('visibilitychange',onVisibility);
+    return () => { active=false;window.removeEventListener('nexora-catalog-changed',invalidate);window.removeEventListener('focus',invalidate);document.removeEventListener('visibilitychange',onVisibility); };
   }, []);
 
   useEffect(() => {
@@ -335,7 +343,7 @@ function App() {
           </>}
         </>}</div>{detailId && <section className="wallpaper-related"><h2>Related wallpapers</h2><div className="product-grid">{catalog.filter(p=>p.category==='ai' && p.id!==selectedProduct.id && p.cover_image_url).sort((a,b)=>Number(themeOf(b)===themeOf(selectedProduct))-Number(themeOf(a)===themeOf(selectedProduct))).slice(0,12).map(p=><button className="product-image-button" key={p.id} onClick={()=>openProduct(p)}><img className="product-cover" src={p.cover_image_url} alt={p.title} loading="lazy"/><span className="quick-view">{p.title}</span></button>)}</div></section>}</section></div>}
 
-      {adminOpen && isAdmin && <AdminModal onClose={()=>setAdminOpen(false)}/>}
+      {adminOpen && isAdmin && <AdminModal onClose={()=>{setAdminOpen(false);window.dispatchEvent(new Event('nexora-catalog-changed'))}}/>}
       {authOpen && <AuthModal onClose={closeAuth} onAuthenticated={finishAuth} checkoutRequested={Boolean(pendingCheckout.current)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
 
