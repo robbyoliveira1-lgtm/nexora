@@ -5,10 +5,22 @@ import {X,Image,LayoutDashboard,Upload,Eye,Sparkles,History,FileText} from 'luci
 const apiBase=window.location.origin==='https://nexora3d.pages.dev'?'https://gift-hub.nexora3d.workers.dev':'';
 function draftDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('nexora-admin-drafts',1);req.onupgradeneeded=()=>req.result.createObjectStore('drafts');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function draftIO(key,value){const db=await draftDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('drafts',value===undefined?'readonly':'readwrite');const store=tx.objectStore('drafts');const req=value===undefined?store.get(key):value===null?store.delete(key):store.put(value,key);tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{db.close()}}
-async function encode(image,w,h,type,quality=.93,center=.5){
+async function encode(image,w,h,type,quality=.93,center=.5,watermark=false){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const ctx=canvas.getContext('2d');const scale=Math.max(w/image.width,h/image.height),sw=w/scale,sh=h/scale;
  ctx.drawImage(image,(image.width-sw)*center,(image.height-sh)/2,sw,sh,0,0,w,h);
+ if(watermark){
+  ctx.save();
+  ctx.translate(w/2,h/2);
+  ctx.rotate(-Math.PI/7);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='800 '+Math.round(w*.12)+'px Arial, sans-serif';
+  ctx.lineWidth=Math.max(1,w*.002);
+  ctx.strokeStyle='rgba(0,0,0,.25)';
+  ctx.fillStyle='rgba(255,255,255,.38)';
+  ctx.strokeText('NEXORA',0,0);ctx.fillText('NEXORA',0,0);
+  ctx.restore();
+ }
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Image conversion failed')),type,quality));
 }
 export default function AdminModal({onClose}){
@@ -86,7 +98,7 @@ export default function AdminModal({onClose}){
    for(const [format,mime] of [['png','image/png'],['jpg','image/jpeg']])await upload(size,format,format,await encode(image,w,h,mime,.93));
   }
  }
- const preview=await upload('preview','jpg','jpg',await encode(image,800,450,'image/jpeg',.65));
+ const preview=await upload('preview','jpg','jpg',await encode(image,800,450,'image/jpeg',.65,.5,cents>0));
  if(publish)await rpc('admin_publish_wallpaper',{p_id:id,p_cover:preview.url});setItems(old=>[...old.filter(p=>p.id!==id),{id,title,description,price_cents:cents,is_published:publish}]);
  setMessage(publish?(cents===0?'Wallpaper HD gratuito publicado, sem marca-d’água.':'Wallpaper pago publicado. Atualize o catálogo.'):(cents===0?'Rascunho salvo com JPG HD.':'Rascunho pago salvo com todas as versões.'));return true;
  }catch(e){setMessage('Erro ao salvar/publicar: '+(e.message??'Falha no envio.'));return false}finally{image?.close();setBusy(false)}
