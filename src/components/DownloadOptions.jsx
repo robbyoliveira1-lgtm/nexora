@@ -32,7 +32,7 @@ async function convertHd(source, format) {
   return blob;
 }
 
-export default function DownloadOptions({ productId, free = false, showFreeDetails = true, buttonLabel = 'Download', buttonAriaLabel, onRequireSignIn }) {
+export default function DownloadOptions({ productId, free = false, freeSize = 'hd', showFreeDetails = true, buttonLabel = 'Download', buttonAriaLabel, onRequireSignIn }) {
   const portrait = isMobileWallpaperId(productId);
   const labels = portrait ? { ...sizes, hd:'HD — 720 × 1280', '4k':'4K — 2160 × 3840' } : sizes;
   const [variants, setVariants] = useState([]);
@@ -40,7 +40,7 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(!free);
-  const { size, format } = free ? { size: 'hd', format: 'jpg' } : selection;
+  const { size, format } = free ? { size: freeSize==='4k'?'4k':'hd', format: 'jpg' } : selection;
 
   useEffect(() => {
     if (free || !supabase) return;
