@@ -15,6 +15,8 @@ export default function WallpaperEditionOptions({
   const [selection, setSelection] = useState('hd');
   const [available, setAvailable] = useState({ productId: null, sizes: [] });
   const upgradeId = upgrade?.id;
+  const [free4k,setFree4k]=useState(false);
+  useEffect(()=>{let live=true;setFree4k(false);setSelection('hd');if(!supabase)return;supabase.from('product_variants').select('size').eq('product_id',productId).eq('size','4k').eq('format','jpg').then(({data})=>{if(live)setFree4k(!!data?.length)});return()=>{live=false}},[productId]);
 
   useEffect(() => {
     if (!upgradeId || !supabase) return undefined;
@@ -27,7 +29,7 @@ export default function WallpaperEditionOptions({
   }, [upgradeId]);
 
   const options = available.productId === upgradeId
-    ? premiumSizes.filter((option) => available.sizes.includes(option.id))
+    ? premiumSizes.filter((option) => available.sizes.includes(option.id)&&!(free4k&&option.id==='4k'))
     : [];
   const premium = options.find((option) => option.id === selection);
   const price = premium ? money.format(upgrade.price) : null;
@@ -37,12 +39,12 @@ export default function WallpaperEditionOptions({
       <div className="modal-price" aria-live="polite">{price ?? 'Free'}</div>
       <div className="download-options">
         <label>Size
-          <select value={premium?.id ?? 'hd'} disabled={checkoutLoading} onChange={(event) => {
+          <select value={premium?.id ?? (free4k&&selection==='4k'?'4k':'hd')} disabled={checkoutLoading} onChange={(event) => {
             setSelection(event.target.value);
             onSelectionChange(event.target.value);
           }}>
             <option value="hd">HD — 1280 × 720 (Free)</option>
-            {options.map((option) => <option key={option.id} value={option.id}>{option.label} (Premium)</option>)}
+            {free4k&&<option value="4k">4K — 3840 × 2160 (Free)</option>}{options.map((option) => <option key={option.id} value={option.id}>{option.label} (Premium)</option>)}
           </select>
         </label>
         {premium ? <>
@@ -55,7 +57,7 @@ export default function WallpaperEditionOptions({
           {checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}
         </> : <small>JPG download · Sign-in required</small>}
       </div>
-      {!premium && <DownloadOptions productId={productId} free showFreeDetails={false} onRequireSignIn={onRequireSignIn}/>}
+      {!premium && <DownloadOptions productId={productId} free freeSize={free4k&&selection==='4k'?'4k':'hd'} showFreeDetails={false} onRequireSignIn={onRequireSignIn}/>}
     </div>
   );
 }
