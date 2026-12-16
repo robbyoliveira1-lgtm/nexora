@@ -63,7 +63,7 @@ export default function AdminModal({onClose}){
 
  const [aiStatus,setAiStatus]=useState(''),[history,setHistory]=useState([]);
  const [prompt,setPrompt]=useState(''),[style,setStyle]=useState('Anime'),[ratio,setRatio]=useState('16:9');
- useEffect(()=>{let live=true;(async()=>{try{const {data}=await supabase.auth.getUser();if(!data.user)return;const d=await draftIO(data.user.id);if(live&&d?.file){setFile(d.file);setTitle(d.title);setId(d.id);setDescription(d.description);setPrice(d.price);setPrompt(d.prompt);setStyle(d.style);setRatio(d.ratio);setAiStatus('Imagem recuperada do rascunho local.');setTab('ai')}}catch{}})();return()=>{live=false}},[]);
+
  function restore(d){setFile(d.file);setTitle(d.title);setId(d.id);setDescription(d.description);setPrice(d.price||'0');setPrompt(d.prompt||'');setStyle(d.style||'Anime');setRatio(d.ratio||'16:9');setTab('ai');setAiStatus('Imagem recuperada.');setMessage('')}
  async function accountId(){const {data}=await supabase.auth.getUser();if(!data.user)throw Error('Entre novamente.');return data.user.id}
  async function localHistory(uid){const h=await draftIO(uid+':history');const d=await draftIO(uid);const list=Array.isArray(h)?h:[];return d?.file&&!list.some(x=>x.id===d.id)?[d,...list]:list}
