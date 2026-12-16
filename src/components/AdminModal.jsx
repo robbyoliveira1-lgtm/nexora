@@ -149,28 +149,10 @@ export default function AdminModal({onClose}){
   }catch(e){setVisualStatus('Erro na análise visual: '+e.message+' — os dados atuais foram preservados.')}
   finally{setVisualAction('');setBusy(false)}
  }
- async function selectManualImage(source){
- if(!source)return;
- if(!['image/jpeg','image/png','image/webp'].includes(source.type)||source.size>20000000){setMetaStatus('Selecione PNG, JPG ou WebP de até 20 MB.');return}
- setFile(source);setSeo('');setVisualStatus('');setBusy(true);setMetaStatus('Analisando a imagem para preencher os dados…');
- const base=source.name.replace(/\.[^.]+$/,'').replace(/[^a-z0-9]+/gi,' ').trim();
- const generic=/^(gemini generated image|nexora ai|img |image |dsc |screenshot)/i.test(base);
- const fallbackTitle=generic||!base?'Digital Wallpaper':base.slice(0,100);
- const apply=(t,d,keywords)=>{setTitle(t);setId((t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'wallpaper')+'-'+crypto.randomUUID().slice(0,8));setDescription(d);setTags(keywords)};
- let bitmap;
- try{
- bitmap=await createImageBitmap(source);
- if(bitmap.width*bitmap.height>40000000)throw Error('Imagem excede 40 megapixels.');
- const scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height));
- const small=await encode(bitmap,Math.max(1,Math.round(bitmap.width*scale)),Math.max(1,Math.round(bitmap.height*scale)),'image/jpeg',.8);
- const {data}=await supabase.auth.getSession();const token=data.session?.access_token;if(!token)throw Error('Entre novamente.');
- const res=await fetch(apiBase+'/api/admin/describe-image',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/jpeg'},body:small});
- if(!res.ok)throw Error('HTTP '+res.status);
- const m=await res.json();if(!m.title||!m.description)throw Error('Metadados inválidos');
- apply(m.title,'['+m.theme+'] '+m.description,(m.tags||[]).join(', '));
- setMetaStatus('Título, slug, descrição e tags preenchidos. Revise antes de publicar.');
- }catch(e){apply(fallbackTitle,'Digital wallpaper for personal screen customization.','wallpaper, digital art');setMetaStatus('Análise visual indisponível ('+e.message+'). Dados básicos preenchidos; revise e complete as tags.');}
- finally{bitmap?.close();setBusy(false)}
+ function selectManualImage(source){
+  if(!source||busy)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(source.type)||source.size>20000000){setMetaStatus('Selecione PNG, JPG ou WebP de até 20 MB.');return}
+  setFile(source);setTitle('');setId('');setDescription('');setTags('');setSeo('');setVisualStatus('');setMetaStatus('Imagem carregada. Clique em Preencher tudo com IA ou informe os dados manualmente.');
  }
  const choose=value=>{const p=items.find(x=>x.id===value);setFile(null);setVisualStatus('');setId(value);setTitle(p?.title??'');setDescription(p?.description??'');setTags('');setSeo('');setMetaStatus('');setPrice(p?String(p.price_cents/100):'0');};
  async function publishClub(source=file,name=title,sourceId=id){
