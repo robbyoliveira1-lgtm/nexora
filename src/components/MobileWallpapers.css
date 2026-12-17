@@ -17,8 +17,8 @@
 .phone-chips{display:flex;flex-wrap:wrap;gap:6px}
 .phone-chips button{border:1px solid #bdf3d442;background:#0d1811;color:#d1eedd;border-radius:999px;font:600 12px/1.3 system-ui,sans-serif;padding:8px 11px;min-height:36px}
 .phone-chips button[aria-pressed=true]{background:#d8f8e5;color:#122118;border-color:#d8f8e5}
-.phone-masonry{margin:0;padding:0;list-style:none;columns:4;column-gap:13px}
-.phone-masonry li{break-inside:avoid;margin:0 0 14px}
+.phone-masonry{--phone-row-gap:14px;--phone-row-unit:8px;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row;align-items:start;gap:var(--phone-row-gap) 13px}.phone-masonry.phone-packed{grid-auto-rows:var(--phone-row-unit);row-gap:0}
+.phone-masonry li{min-width:0;margin:0;align-self:start}
 .phone-pin{display:block;color:inherit;text-decoration:none;border-radius:15px}
 .phone-art{display:block;background:#122118;position:relative;border-radius:16px;overflow:hidden;isolation:isolate}
 .phone-art img{display:block;width:100%;height:100%;object-fit:cover}
@@ -45,11 +45,10 @@
 .phone-download .button-primary{width:100%;justify-content:center;min-height:45px}
 .phone-download .download-options{margin:0}
 .mobile-wallpapers :focus-visible{outline:2px solid #d2f6e1;outline-offset:2px}
-@media(max-width:1020px){.phone-masonry{columns:3}}
+@media(max-width:1020px){.phone-masonry{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){
  .phone-intro{padding-top:23px}
- .phone-masonry{columns:2;column-gap:8px}
- .phone-masonry li{margin-bottom:9px}
+ .phone-masonry{--phone-row-gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
  .phone-art{border-radius:13px}
  .phone-search input{font-size:16px}
  .phone-overlay{display:block;padding:0}
@@ -68,3 +67,4 @@
 .phone-card-download .button-primary:hover{background:#254b35;color:#fff}
 .phone-card-download .button-primary:focus-visible{outline:2px solid #9fedc0;outline-offset:2px}
 .phone-card-download .auth-error{margin:4px 0;font-size:11px;line-height:1.4}
+

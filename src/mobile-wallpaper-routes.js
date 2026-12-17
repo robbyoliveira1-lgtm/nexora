@@ -30,3 +30,11 @@ export function cleanWallpaperDescription(text) {
 export function mobileTag(item) {
   return String(item.description || '').match(/^\s*\[([a-z ]{2,24})\]/i)?.[1] || 'Art';
 }
+
+
+// Sort a copy so the shared catalog is never mutated. Unknown dates go last.
+export function newestMobileWallpapers(catalog) {
+  const timestamp = item => Date.parse(item.created_at) || 0;
+  return catalog.filter(p => p.category === mobileCollectionCategory)
+    .sort((a, b) => timestamp(b) - timestamp(a) || a.id.localeCompare(b.id));
+}
