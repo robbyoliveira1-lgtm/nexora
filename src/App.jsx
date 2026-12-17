@@ -66,6 +66,28 @@ function App() {
   const [catalogLoading, setCatalogLoading] = useState(Boolean(supabase));
   const [catalogError, setCatalogError] = useState('');
   const [user, setUser] = useState(null);
+  useEffect(()=>{
+    if(navigator.globalPrivacyControl||navigator.doNotTrack==='1')return;
+    let cancelled=false;
+    async function record(){
+      try{
+        if(cancelled)return;
+        const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+        const key='nexora-daily-visitor';let state=JSON.parse(localStorage.getItem(key)||'null');
+        if(state?.day!==day||!state?.id){state={day,id:crypto.randomUUID()};localStorage.setItem(key,JSON.stringify(state));}
+        const account=user?.id||'guest';const doneKey='nexora-visit-'+day+'-'+account;
+        if(sessionStorage.getItem(doneKey))return;
+        const session=user?(await supabase.auth.getSession()).data.session:null;
+        if(cancelled)return;
+        const base=location.origin==='https://nexora3d.pages.dev'?'https://gift-hub.nexora3d.workers.dev':'';
+        const res=await fetch(base+'/api/site/visit',{method:'POST',headers:{'Content-Type':'application/json',...(session?.access_token?{Authorization:'Bearer '+session.access_token}:{})},body:JSON.stringify({visitor:state.id}),keepalive:true});
+        if(res.ok)sessionStorage.setItem(doneKey,'1');
+      }catch{}
+    }
+    void record();const timer=setInterval(record,60000);
+    return()=>{cancelled=true;clearInterval(timer)};
+  },[user?.id]);
+
   const [authOpen, setAuthOpen] = useState(false);
   const [clubOpen,setClubOpen]=useState(()=>new URLSearchParams(location.search).get('club')==='1');
   const [clubStatus,setClubStatus]=useState(null);

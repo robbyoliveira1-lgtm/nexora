@@ -83,7 +83,8 @@ export default function DownloadOptions({ productId, free = false, wallpaper = f
       }
       let convert = clubFormat?.startsWith('fhd:') || (!free && (selection.virtual === true || Boolean(selection.source)));
       const sourceVariant = clubFormat?.startsWith('fhd:') ? {size:'fhd',format} : selection.source || (convert ? {size:'fhd',format:'png'} : {size,format});
-      const requestVariant = (variant) => fetch('/api/download', {
+      const base=location.origin==='https://nexora3d.pages.dev'?'https://gift-hub.nexora3d.workers.dev':'';
+      const requestVariant = (variant) => fetch(base+'/api/download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
         body: JSON.stringify({ productId, ...variant })

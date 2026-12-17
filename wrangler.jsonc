@@ -15,6 +15,7 @@
     ]
   },
   "main": "worker.js",
+  "d1_databases": [{"binding":"SITE_STATS","database_name":"nexora-site-statistics","database_id":"aa2cc360-5459-4af1-a9d1-49494bc8b004"}],
   "r2_buckets": [
     {
       "binding": "PRODUCTS",
@@ -30,3 +31,4 @@
     "binding": "AI"
   }
 }
+

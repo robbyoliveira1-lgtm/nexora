@@ -1,3 +1,4 @@
+import { recordSiteVisit, recordSiteDownload, siteStatistics } from './site-statistics.js';
 // Nexora: stream authorized downloads from private R2, never expose its URL.
 import { previewWallpapers } from './src/wallpaperRelease.js';
 
@@ -10,23 +11,25 @@ const sizes = new Set(['original','4k','fhd','hd','mobile']);
 const formats = new Set(['original','png','jpg']);
 const fail = (status,message) => Response.json({error:message},{status,headers:{'Cache-Control':'no-store'}});
 export default {
- async fetch(request,env) {
+ async fetch(request,env,ctx) {
   const url=new URL(request.url);
   const origin=request.headers.get('Origin');
   const pagesOrigin='https://nexora3d.pages.dev';
-  const adminRoute=['/api/admin/generate-image','/api/admin/upload','/api/admin/gallery','/api/admin/describe-image'].includes(url.pathname);
+  const adminRoute=['/api/admin/generate-image','/api/admin/upload','/api/admin/gallery','/api/admin/describe-image','/api/admin/site-statistics','/api/site/visit','/api/download'].includes(url.pathname);
   if(adminRoute&&origin===pagesOrigin){
-   const cors={'Access-Control-Allow-Origin':pagesOrigin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Vary':'Origin'};
+   const cors={'Access-Control-Allow-Origin':pagesOrigin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Expose-Headers':'Content-Disposition','Vary':'Origin'};
    if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
    const headers=new Headers(request.headers);headers.set('Origin',url.origin);
-   const response=await handle(new Request(request,{headers}),env);
+   const response=await handle(new Request(request,{headers}),env,ctx,request);
    const result=new Response(response.body,response);for(const [k,v] of Object.entries(cors))result.headers.set(k,v);return result;
   }
-  return handle(request,env);
+  return handle(request,env,ctx,request);
  }
 };
-async function handle(request,env){
+async function handle(request,env,ctx,originalRequest=request){
   const url=new URL(request.url);
+  if(url.pathname==='/api/site/visit')return recordSiteVisit(request,env,originalRequest);
+  if(url.pathname==='/api/admin/site-statistics')return siteStatistics(request,env);
   if(url.pathname===hairProductPath || url.pathname===hairProductPath+'/') return serveHairPage(request,env);
   if(isMobileGalleryPath(url.pathname) || url.pathname===mobileSitemapPath) return serveMobileWallpaperRoute(request,env);
   if(url.pathname.startsWith('/api/preview/')){
@@ -192,6 +195,7 @@ async function handle(request,env){
    if(typeof key!=='string'||!key)return fail(403,'Purchase required or file unavailable');
    const file=await env.PRODUCTS.get(key);
    if(!file)return fail(404,'File not available');
+   const task=recordSiteDownload(originalRequest,env,productId);if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
    const ext=(key.split('.').pop()||'').toLowerCase();
    const safeExt=/^[a-z0-9]{1,8}$/.test(ext)?ext:'bin';
    const portrait=isMobileWallpaperId(productId);
@@ -199,3 +203,4 @@ async function handle(request,env){
    return new Response(file.body,{headers:{'Content-Type':size==='hd'?'image/jpeg':'application/octet-stream','Content-Disposition':'attachment; filename="'+filename+'"','Content-Length':String(file.size),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }catch{return fail(503,'Download unavailable');}
 }
+
