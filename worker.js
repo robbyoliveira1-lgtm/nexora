@@ -43,7 +43,7 @@ async function handle(request,env){
    if(!authorization||!/^Bearer [^ ]+$/.test(authorization))return fail(401,'Sign in');
    let stage='authorization';
    try{
-    const auth=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/is_store_admin',{method:'POST',headers:{apikey:env.SUPABASE_PUBLIC_KEY,Authorization:authorization,'Content-Type':'application/json'},body:'{}'});
+    const auth=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/is_store_admin_mfa',{method:'POST',headers:{apikey:env.SUPABASE_PUBLIC_KEY,Authorization:authorization,'Content-Type':'application/json'},body:'{}'});
     if(!auth.ok||await auth.json()!==true)return fail(403,'Administrator required');
     if(!env.AI||env.AI_GENERATION_ENABLED!=='true')return fail(503,'AI unavailable');
     if(Number(request.headers.get('Content-Length'))>500000)return fail(413,'Image too large');
@@ -73,7 +73,7 @@ async function handle(request,env){
    const authorization=request.headers.get('Authorization');
    if(!authorization||!/^Bearer [^ ]+$/.test(authorization))return fail(401,'Sign in');
    try{
-    const auth=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/is_store_admin',{method:'POST',headers:{apikey:env.SUPABASE_PUBLIC_KEY,Authorization:authorization,'Content-Type':'application/json'},body:'{}'});
+    const auth=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/is_store_admin_mfa',{method:'POST',headers:{apikey:env.SUPABASE_PUBLIC_KEY,Authorization:authorization,'Content-Type':'application/json'},body:'{}'});
     if(!auth.ok||await auth.json()!==true)return fail(403,'Administrator required');
     if(env.AI_GENERATION_ENABLED!=='true'||!env.AI)return fail(503,'AI generation disabled');
     const raw=await request.text();if(raw.length>10000)return fail(413,'Request too large');
@@ -93,7 +93,7 @@ async function handle(request,env){
    if(!authorization||!/^Bearer [^ ]+$/.test(authorization))return fail(401,'Sign in');
    try{
     const headers={apikey:env.SUPABASE_PUBLIC_KEY,Authorization:authorization,'Content-Type':'application/json'};
-    const auth=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/is_store_admin',{method:'POST',headers,body:'{}'});
+    const auth=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/is_store_admin_mfa',{method:'POST',headers,body:'{}'});
     if(!auth.ok||await auth.json()!==true)return fail(403,'Administrator required');
     const userResponse=await fetch(env.SUPABASE_URL+'/auth/v1/user',{headers});
     if(!userResponse.ok)return fail(401,'Invalid session');
@@ -145,7 +145,7 @@ async function handle(request,env){
    const headers={'apikey':env.SUPABASE_PUBLIC_KEY,Authorization:authorization,'Content-Type':'application/json'};
    const rpc=(name,body)=>fetch(env.SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers,body:JSON.stringify(body)});
    try{
-    const auth=await rpc('is_store_admin',{});
+    const auth=await rpc('is_store_admin_mfa',{});
     if(!auth.ok||await auth.json()!==true)return fail(403,'Administrator required');
     const product=url.searchParams.get('product'),size=url.searchParams.get('size'),format=url.searchParams.get('format'),ext=url.searchParams.get('ext');
     if(!/^[a-z0-9-]{2,80}$/.test(product||'')||!['png','jpg','webp'].includes(ext))return fail(400,'Invalid selection');

@@ -13,6 +13,7 @@ import DownloadOptions from './components/DownloadOptions.jsx';
 import WallpaperEditionOptions from './components/WallpaperEditionOptions.jsx';
 import { featuredWallpaper } from './wallpaperRelease.js';
 import AdminModal from './components/AdminModal.jsx';
+import AdminMfaGate from './components/AdminMfaGate.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import LibraryModal from './components/LibraryModal.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
@@ -343,7 +344,7 @@ function App() {
           </>}
         </>}</div>{detailId && <section className="wallpaper-related"><h2>Related wallpapers</h2><div className="product-grid">{catalog.filter(p=>p.category==='ai' && p.id!==selectedProduct.id && p.cover_image_url).sort((a,b)=>Number(themeOf(b)===themeOf(selectedProduct))-Number(themeOf(a)===themeOf(selectedProduct))).slice(0,12).map(p=><button className="product-image-button" key={p.id} onClick={()=>openProduct(p)}><img className="product-cover" src={p.cover_image_url} alt={p.title} loading="lazy"/><span className="quick-view">{p.title}</span></button>)}</div></section>}</section></div>}
 
-      {adminOpen && isAdmin && <AdminModal onClose={()=>{setAdminOpen(false);window.dispatchEvent(new Event('nexora-catalog-changed'))}}/>}
+      {adminOpen && isAdmin && <AdminMfaGate onClose={()=>{setAdminOpen(false);window.dispatchEvent(new Event('nexora-catalog-changed'))}} renderAdmin={close=><AdminModal onClose={close}/>}/>}
       {authOpen && <AuthModal onClose={closeAuth} onAuthenticated={finishAuth} checkoutRequested={Boolean(pendingCheckout.current)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
 
