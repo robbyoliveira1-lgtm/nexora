@@ -16,6 +16,7 @@ import AdminModal from './components/AdminModal.jsx';
 import AdminMfaGate from './components/AdminMfaGate.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import LibraryModal from './components/LibraryModal.jsx';
+import ClubPremium from './components/ClubPremium.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
 
 const money = (value) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -66,6 +67,17 @@ function App() {
   const [catalogError, setCatalogError] = useState('');
   const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [clubOpen,setClubOpen]=useState(()=>new URLSearchParams(location.search).get('club')==='1');
+  const [clubStatus,setClubStatus]=useState(null);
+  const [clubOffer,setClubOffer]=useState(null);
+  useEffect(()=>{let live=true;setClubStatus(null);if(!supabase)return;
+    supabase.rpc('club_offer').then(({data})=>{if(live)setClubOffer(data)});
+    if(user&&!user.is_anonymous)supabase.rpc('club_status').then(({data})=>{if(live)setClubStatus(data)});
+    return()=>{live=false};
+  },[user,clubOpen]);
+  const clubItems=useMemo(()=>new Map(clubStatus?.active?(clubOffer?.items||[]).map(p=>[p.id,p.format||'jpg']):[]),[clubStatus,clubOffer]);
+  function closeClub(){setClubOpen(false);const url=new URL(location.href);url.searchParams.delete('club');url.searchParams.delete('status');history.replaceState(history.state,'',url);}
+
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [adminOpen,setAdminOpen]=useState(false);
   const [isAdmin,setIsAdmin]=useState(false);
@@ -117,7 +129,7 @@ function App() {
           price: item.price_cents / 100,
           categoryLabel: categories.find((category) => category.id === item.category)?.label?.toUpperCase() ?? item.category.toUpperCase(),
           art: 'icons',
-          format: item.category === 'ai' ? (item.price_cents === 0 ? 'Individual wallpaper · Free HD JPG' : 'Individual wallpaper · Available formats after purchase') : 'Digital product'
+          format: item.category === 'ai' ? (item.price_cents === 0 ? 'Individual wallpaper · Free 4K JPG' : 'Individual wallpaper · 4K') : 'Digital product'
         })));}
         setCatalogLoading(false);
       });
@@ -243,14 +255,14 @@ function App() {
       {galleryPage ? <MobileWallpapers catalog={catalog} loading={catalogLoading} error={catalogError} user={user}
         onAccount={handleAccountAction} onDownloadSignIn={() => setAuthOpen(true)} onLibrary={() => setLibraryOpen(true)} buyNow={buyNow}
         busy={checkoutLoading} buying={checkoutMode === 'direct'} checkoutMessage={directCheckoutMessage}
-        onSelectionChange={() => setDirectCheckoutMessage('')} authOpen={authOpen} themeSwitch={themeSwitch} /> : <>
+        onSelectionChange={() => setDirectCheckoutMessage('')} authOpen={authOpen} themeSwitch={themeSwitch} clubItems={clubItems} onClub={()=>setClubOpen(true)} /> : <>
       <div className="announcement"><Sparkles size={14} /> A WORLD OF CREATIVE POSSIBILITIES <span>—</span> Digital assets for extraordinary ideas</div>
       <header className="topbar">
         <a className="brand" href="/" aria-label="Nexora home"><span className="brand-mark"><Gem size={21} /></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a>
         <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
           <a href="/#catalog" onClick={() => setMobileMenu(false)}>Explore</a>
           <a href="/#categories" onClick={() => setMobileMenu(false)}>Categories</a><a href="#catalog" onClick={() => {setActiveCategory("free");setTheme("all");setPriceFilter("all");setSearch("");setMobileMenu(false);}}>Free Downloads</a>
-          <a href={mobileGalleryPath}>Mobile Wallpapers</a><a href="/#about" onClick={() => setMobileMenu(false)}>About</a>
+          <a href={mobileGalleryPath}>Mobile Wallpapers</a><button className="account-button" onClick={()=>{setMobileMenu(false);setClubOpen(true)}}>Club Premium</button><a href="/#about" onClick={() => setMobileMenu(false)}>About</a>
           <a href="https://t.me/nexorawallpaper" target="_blank" rel="noopener noreferrer" aria-label="Join Nexora Wallpapers on Telegram" style={{display:"inline-flex",alignItems:"center",gap:6,color:"#229ED9",fontWeight:700,whiteSpace:"nowrap"}}><Send size={16} aria-hidden="true" /> Telegram</a>
         </nav>
         <div className="top-actions">{themeSwitch}
@@ -267,7 +279,7 @@ function App() {
           <div className="hero-copy">
             <div className="eyebrow"><span className="eyebrow-dot" /> THE DIGITAL MARKETPLACE</div>
             <h1>Discover <span>4K Wallpapers.</span></h1>
-            <p>Explore free HD and premium 4K wallpapers for desktop and mobile, plus creative digital assets.</p>
+            <p>Explore free and premium 4K wallpapers for desktop and mobile, plus creative digital assets.</p>
             <div className="hero-buttons"><a className="button-primary" href="#catalog">Explore collection <ArrowRight size={17} /></a><a className="button-quiet" href="#about">About Nexora <ArrowUpRight size={16} /></a></div>
             <a className="phone-gallery-entry" href={mobileGalleryPath}>Explore mobile wallpapers <ArrowUpRight size={15} aria-hidden="true" /></a>
             <div className="hero-proof"><div className="proof-avatars"><i>✦</i><i>◈</i><i>✧</i></div><span><strong>Made for creators worldwide</strong><br/>USD pricing • Card payments only</span></div>
@@ -280,7 +292,7 @@ function App() {
           <div className="hero-index"><span>01</span> / 04 <div /></div>
         </section>
 
-        <section className="category-strip" id="categories"><div className="gallery-chips">{[['all','All'],['anime','Anime'],['cars','Cars'],['landscape','Landscapes']].map(([id,label]) => <button key={id} aria-pressed={theme===id} onClick={()=>{setActiveCategory(id==='all'?'all':'ai');setTheme(id);setPriceFilter('all');}}>{label}</button>)}<button onClick={()=>{setActiveCategory('free');setTheme('all');setPriceFilter('free');}}>Free HD</button><button onClick={()=>{setActiveCategory('ai');setTheme('all');setPriceFilter('paid');}}>Premium 4K</button><a href={mobileGalleryPath}>Mobile</a><button onClick={()=>{setActiveCategory('3d');setTheme('all');setPriceFilter('all');}}>3D Assets</button><button onClick={()=>{setActiveCategory('roblox');setTheme('all');setPriceFilter('all');}}>Roblox</button><button onClick={()=>{setActiveCategory('bundles');setTheme('all');setPriceFilter('all');}}>Bundles</button></div>
+        <section className="category-strip" id="categories"><div className="gallery-chips">{[['all','All'],['anime','Anime'],['cars','Cars'],['landscape','Landscapes']].map(([id,label]) => <button key={id} aria-pressed={theme===id} onClick={()=>{setActiveCategory(id==='all'?'all':'ai');setTheme(id);setPriceFilter('all');}}>{label}</button>)}<button onClick={()=>{setActiveCategory('free');setTheme('all');setPriceFilter('free');}}>Free 4K</button><button onClick={()=>{setActiveCategory('ai');setTheme('all');setPriceFilter('paid');}}>Premium 4K</button><a href={mobileGalleryPath}>Mobile</a><button onClick={()=>{setActiveCategory('3d');setTheme('all');setPriceFilter('all');}}>3D Assets</button><button onClick={()=>{setActiveCategory('roblox');setTheme('all');setPriceFilter('all');}}>Roblox</button><button onClick={()=>{setActiveCategory('bundles');setTheme('all');setPriceFilter('all');}}>Bundles</button></div>
           <div className="section-kicker">EXPLORE BY CATEGORY</div>
           <div className="category-list">
             <button onClick={() => {setActiveCategory('ai');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><ImageIcon /></span><span>Wallpapers<small>Individual digital artworks</small></span><ArrowUpRight size={16}/></button>
@@ -305,7 +317,7 @@ function App() {
           </div>}
           {catalogError && <p className="auth-error" role="alert">{catalogError}</p>}
           {catalogLoading ? <div className="empty-state">Carregando produtos...</div> : filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product) => <article className={`product-card ${product.category === 'ai' ? 'wallpaper-card' : ''}`} key={product.id}>
-            <button className="product-image-button" onClick={() => openProduct(product)} aria-label={`Ver ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.category==='ai' ? <span className="product-badge">{product.price===0?'Free HD':'Premium'}</span> : product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">View wallpaper <ArrowUpRight size={14}/></span></button>
+            <button className="product-image-button" onClick={() => openProduct(product)} aria-label={`Ver ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.category==='ai' ? <span className="product-badge">{product.price===0?'Free 4K':'Premium'}</span> : product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">View wallpaper <ArrowUpRight size={14}/></span></button>
             <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NEW</span></div>
             {product.id === hairProductId ? <a className="product-title" href={hairProductPath}>{product.title}</a> : <button className="product-title" onClick={() => openProduct(product)}>{product.title}</button>}<CardDescription text={product.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')} />
             <div className="product-bottom"><div><strong>{product.price === 0 ? "Free" : money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => product.price === 0 ? openProduct(product) : addToCart(product)} aria-label={product.price === 0 ? `Download ${product.title}` : `Add ${product.title} to bag`}>{product.price === 0 ? <Download size={17}/> : <ShoppingBag size={17}/>}</button></div>
@@ -335,7 +347,7 @@ function App() {
           checkoutMessage={directCheckoutMessage}
         /> : <>
           <div className="modal-price">{selectedProduct.price === 0 ? 'Free' : money(selectedProduct.price)}</div>
-          {selectedProduct.price === 0 ? <DownloadOptions key={selectedProduct.id} productId={selectedProduct.id} onRequireSignIn={() => setAuthOpen(true)}/> : <>
+          {clubItems.has(selectedProduct.id) && selectedProduct.category==='ai' ? <DownloadOptions productId={selectedProduct.id} wallpaper clubFormat={clubItems.get(selectedProduct.id)} buttonLabel="Download with Club" onRequireSignIn={()=>setAuthOpen(true)}/> : selectedProduct.price === 0 ? <DownloadOptions key={selectedProduct.id} productId={selectedProduct.id} onRequireSignIn={() => setAuthOpen(true)}/> : <>
             <div className="product-purchase-actions">
               <button className="button-primary" onClick={() => {addToCart(selectedProduct);closeProduct();}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>
               {selectedProduct.price > 0 && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}
@@ -345,6 +357,7 @@ function App() {
         </>}</div>{detailId && <section className="wallpaper-related"><h2>Related wallpapers</h2><div className="product-grid">{catalog.filter(p=>p.category==='ai' && p.id!==selectedProduct.id && p.cover_image_url).sort((a,b)=>Number(themeOf(b)===themeOf(selectedProduct))-Number(themeOf(a)===themeOf(selectedProduct))).slice(0,12).map(p=><button className="product-image-button" key={p.id} onClick={()=>openProduct(p)}><img className="product-cover" src={p.cover_image_url} alt={p.title} loading="lazy"/><span className="quick-view">{p.title}</span></button>)}</div></section>}</section></div>}
 
       {adminOpen && isAdmin && <AdminMfaGate onClose={()=>{setAdminOpen(false);window.dispatchEvent(new Event('nexora-catalog-changed'))}} renderAdmin={close=><AdminModal onClose={close}/>}/>}
+      {clubOpen && !authOpen && <ClubPremium user={user} status={clubStatus} offer={clubOffer} onClose={closeClub} onSignIn={()=>setAuthOpen(true)}/>}
       {authOpen && <AuthModal onClose={closeAuth} onAuthenticated={finishAuth} checkoutRequested={Boolean(pendingCheckout.current)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
 
@@ -354,3 +367,4 @@ function App() {
 }
 
 export default App;
+

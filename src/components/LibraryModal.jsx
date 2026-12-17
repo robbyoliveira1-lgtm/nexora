@@ -56,7 +56,7 @@ export default function LibraryModal({ user, onClose }) {
           <button className="modal-close" onClick={onClose} aria-label="Close library"><X/></button>
         </div>
         {loading ? <div className="library-loading"><LoaderCircle className="spin" size={20}/> Loading your purchases...</div> :
-          items.length ? <div className="library-items">{items.map((item) => <article className="library-item" key={item.id}><div><strong>{item.products?.title ?? item.product_id}</strong><small>{item.products?.category ?? 'Digital download'} · Purchased {new Date(item.created_at).toLocaleDateString('en-US')}</small></div><DownloadOptions productId={item.product_id}/></article>)}</div> :
+          items.length ? <div className="library-items">{items.map((item) => <article className="library-item" key={item.id}><div><strong>{item.products?.title ?? item.product_id}</strong><small>{item.products?.category ?? 'Digital download'} · Purchased {new Date(item.created_at).toLocaleDateString('en-US')}</small></div><DownloadOptions productId={item.product_id} wallpaper={['ai','mobile-wallpaper','mobile-wallpaper-edition','club-wallpaper'].includes(item.products?.category)}/></article>)}</div> :
           <div className="library-empty"><LibraryBig size={30}/><strong>Your library is empty</strong><span>Completed purchases will appear here after payment is verified.</span></div>
         }
         {error && <p className="auth-error" role="alert">{error}</p>}
@@ -65,3 +65,4 @@ export default function LibraryModal({ user, onClose }) {
     </div>
   );
 }
+

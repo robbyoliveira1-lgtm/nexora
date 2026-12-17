@@ -34,7 +34,7 @@ function mockResolver(t) {
 test('both free wallpapers return a directly stored HD JPG with the proper name', async (t) => {
  mockResolver(t);
  for (const id of [car,silver]) {
-  const result = await route(id,'hd','jpg');
+  const result = await route(id,'hd','jpg','registered-fixture');
   assert.equal(result.status,200);
   assert.equal(result.headers.get('content-type'),'image/jpeg');
   assert.equal(result.headers.get('content-disposition'),'attachment; filename="' + id + '-1280x720.jpg"');
@@ -44,14 +44,15 @@ test('both free wallpapers return a directly stored HD JPG with the proper name'
 test('invalid HD PNG is rejected and other free variants are denied by the resolver', async (t) => {
  mockResolver(t);
  assert.equal((await route(car,'hd','png')).status,400);
- assert.equal((await route(car,'original','original')).status,403);
- assert.equal((await route(silver,'fhd','jpg')).status,403);
- assert.equal((await route(silver,'4k','jpg')).status,403);
+ assert.equal((await route(car,'original','original','registered-fixture')).status,403);
+ assert.equal((await route(silver,'fhd','jpg','registered-fixture')).status,403);
+ assert.equal((await route(silver,'4k','jpg','registered-fixture')).status,403);
 });
 test('paid assets still require an entitlement and keep their existing names', async(t) => {
  mockResolver(t);
- assert.equal((await route(paid,'fhd','jpg')).status,403);
+ assert.equal((await route(paid,'fhd','jpg')).status,401);
  const result=await route(paid,'fhd','jpg','entitlement-fixture');
  assert.equal(result.status,200);
  assert.equal(result.headers.get('content-disposition'),'attachment; filename="' + paid + '-fhd.jpg"');
 });
+

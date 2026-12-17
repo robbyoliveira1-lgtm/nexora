@@ -3,7 +3,7 @@ import { cleanWallpaperDescription, isMobileWallpaperId, mobileCollectionCategor
 
 const origin = 'https://gift-hub.nexora3d.workers.dev';
 const siteTitle = 'Mobile Wallpapers for iPhone & Android | Nexora';
-const siteDescription = 'Discover portrait phone wallpapers for iPhone and Android. Browse free HD JPGs and premium 4K editions, from abstract art to calm landscapes.';
+const siteDescription = 'Discover portrait phone wallpapers for iPhone and Android. Browse free 4K JPGs and premium 4K editions, from abstract art to calm landscapes.';
 const escape = x => String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const json = x => JSON.stringify(x).replace(/</g,'\\u003c');
 const absolute = path => origin + path;
@@ -30,25 +30,25 @@ async function published(env, id) {
   return (await result.json()).filter(row => isMobileWallpaperId(row.id));
 }
 
-function cleanPreviewTitle(row, edition) { return row.title + (row.price_cents > 0 || edition ? ' | 4K Phone Wallpaper' : ' | Free HD Phone Wallpaper') + ' | Nexora'; }
+function cleanPreviewTitle(row, edition) { return row.title + (row.price_cents > 0 || edition ? ' | 4K Phone Wallpaper' : ' | Free 4K Phone Wallpaper') + ' | Nexora'; }
 function cleanPreviewDescription(row) { return cleanWallpaperDescription(row.description) || 'Discover this portrait wallpaper on Nexora.'; }
 function offer(row, canonical, name) {
   return {'@type':'Offer', name, url:canonical, price:(row.price_cents / 100).toFixed(2), priceCurrency:row.currency.toUpperCase(), availability:'https://schema.org/InStock'};
 }
 
 function galleryMarkup(rows) {
-  return '<main class="phone-gallery"><header class="phone-nav"><a class="phone-wordmark" href="/">nexora</a></header><div class="phone-intro"><h1>Mobile Wallpapers</h1><p>Give your lock screen a new look. Free HD picks and 4K editions.</p></div><ul class="phone-masonry">' +
+  return '<main class="phone-gallery"><header class="phone-nav"><a class="phone-wordmark" href="/">nexora</a></header><div class="phone-intro"><h1>Mobile Wallpapers</h1><p>Give your lock screen a new look. Free and premium 4K wallpapers.</p></div><ul class="phone-masonry">' +
     rows.map((row,i) => {
       const image = previewURL(row.cover_image_url);
       const alt = row.title + ' phone wallpaper preview';
-      const badge = row.price_cents === 0 ? 'Free HD' : '4K · $'+(row.price_cents/100).toFixed(2);
+      const badge = row.price_cents === 0 ? 'Free 4K' : '4K · $'+(row.price_cents/100).toFixed(2);
       return '<li><a class="phone-pin" href="'+wallpaperPath(row.id)+'"><span class="phone-art" style="aspect-ratio:9/16">'+(image ? '<img src="'+escape(image)+'" alt="'+escape(alt)+'"'+(i>=4?' loading="lazy"':'')+' decoding="async">':'')+'<span class="phone-pin-badge">'+escape(badge)+'</span></span><span class="phone-name">'+escape(row.title)+'</span></a></li>';
     }).join('')+'</ul></main>';
 }
 
 function detailMarkup(row, edition, image) {
   let prices = '';
-  if (row.price_cents === 0) prices += '<span>Free HD · 720 × 1280 JPG</span>';
+  if (row.price_cents === 0) prices += '<span>Free 4K · 2160 × 3840 JPG</span>';
   if (edition || row.price_cents > 0) prices += '<span> 4K · 2160 × 3840 JPG · $'+((edition ?? row).price_cents/100).toFixed(2)+'</span>';
   return '<main class="phone-gallery"><header class="phone-nav"><a class="phone-wordmark" href="'+mobileGalleryPath+'">Back to Mobile Wallpapers</a></header><div class="phone-intro"><h1>'+escape(row.title)+'</h1><p>'+escape(cleanPreviewDescription(row))+'</p></div><div class="phone-detail-image" style="width:min(480px,100%)">'+(image ? '<img src="'+escape(image)+'" alt="'+escape(row.title+' phone wallpaper preview')+'">' : '')+'</div><p>'+prices+'</p></main>';
 }
@@ -84,7 +84,7 @@ export async function serveMobileWallpaperRoute(request, env) {
     const description = row ? cleanPreviewDescription(row) : siteDescription;
     const schema = row
       ? {'@context':'https://schema.org','@type':'Product',name:row.title,description,sku:id,brand:{'@type':'Brand',name:'Nexora'},
-        ...(image ? {image:[image]} : {}), offers:[offer(row,canonical,row.price_cents === 0 ? 'Free HD JPG' : '4K JPG'),...(edition ? [offer(edition,canonical,'4K JPG')] : [])]}
+        ...(image ? {image:[image]} : {}), offers:[offer(row,canonical,row.price_cents === 0 ? 'Free 4K JPG' : '4K JPG'),...(edition ? [offer(edition,canonical,'4K JPG')] : [])]}
       : {'@context':'https://schema.org','@type':'CollectionPage',name:'Mobile Wallpapers',url:canonical,description,mainEntity:{'@type':'ItemList',itemListElement:rows.map((x,i)=>({'@type':'ListItem',position:i+1,url:absolute(wallpaperPath(x.id)),name:x.title}))}};
 
     const shell = await env.ASSETS.fetch(new Request(new URL('/',url),{headers:{Accept:'text/html'}}));
@@ -109,3 +109,4 @@ export async function serveMobileWallpaperRoute(request, env) {
     return new Response('Temporarily unavailable',{status:503,headers:{'Cache-Control':'no-store'}});
   }
 }
+
