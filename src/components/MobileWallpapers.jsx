@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BookImage, Check, Gem, Search, Share2, X, Send } from 'lucide-react';
 import DownloadOptions from './DownloadOptions.jsx';
+import { supabase } from '../lib/supabase.js';
 import { cleanWallpaperDescription, mobileCollectionCategory, mobileEditionCategory, mobileEditionSuffix, mobileGalleryPath, mobileProductId, mobileTag, wallpaperPath } from '../mobile-wallpaper-routes.js';
 import './MobileWallpapers.css';
 
@@ -136,6 +137,18 @@ function WallpaperDetail({ item, edition, buyNow, busy, buying, checkoutMessage,
   const [quality, setQuality] = useState(item.price === 0 ? 'hd' : '4k');
   const [shareStatus, setShareStatus] = useState('');
   const free = item.price === 0;
+  const [free4k, setFree4k] = useState(false);
+  useEffect(() => {
+    setFree4k(false);
+    if (!free || item.category !== mobileCollectionCategory || !supabase) return;
+    let active = true;
+    supabase.from('product_variants').select('size,format')
+      .eq('product_id', item.id).eq('size', '4k').eq('format', 'jpg')
+      .then(({ data, error }) => {
+        if (active) setFree4k(!error && Boolean(data?.length));
+      }, () => { if (active) setFree4k(false); });
+    return () => { active = false; };
+  }, [free, item.id, item.category]);
   const paid = free ? edition : item;
   const hd = free && quality === 'hd';
   const preview = hd ? item.cover_image_url : paid?.cover_image_url;
@@ -166,12 +179,15 @@ function WallpaperDetail({ item, edition, buyNow, busy, buying, checkoutMessage,
         <button type="button" aria-pressed={hd} onClick={() => choose('hd')}>Free HD</button>
         <button type="button" aria-pressed={!hd} onClick={() => choose('4k')}>4K · {money(paid.price)}</button>
       </div>}
-      <small className="phone-dimension">{hd ? 'HD · 720 × 1280 · JPG' : '4K · 2160 × 3840 · JPG'}</small>
+      <small className="phone-dimension">{hd ? (free4k ? 'HD · 720 × 1280 / 4K · 2160 × 3840 · JPG' : 'HD · 720 × 1280 · JPG') : '4K · 2160 × 3840 · JPG'}</small>
       <div className="phone-download">
-        {hd ? <DownloadOptions productId={item.id} free showFreeDetails={false} onRequireSignIn={onDownloadSignIn} /> : paid && <button type="button" className="button-primary" onClick={() => buyNow(paid)} disabled={busy}>{buying ? 'Opening checkout…' : 'Buy now · ' + money(paid.price)}</button>}
+        {hd ? <div style={{ display: 'grid', gap: 8 }}>
+          <DownloadOptions key={item.id + '-hd'} productId={item.id} free showFreeDetails={false} buttonLabel="Download HD — Free" onRequireSignIn={onDownloadSignIn} />
+          {free4k && <DownloadOptions key={item.id + '-4k'} productId={item.id} free freeSize="4k" showFreeDetails={false} buttonLabel="Download 4K — Free" onRequireSignIn={onDownloadSignIn} />}
+        </div> : paid && <button type="button" className="button-primary" onClick={() => buyNow(paid)} disabled={busy}>{buying ? 'Opening checkout…' : 'Buy now · ' + money(paid.price)}</button>}
       </div>
       {checkoutMessage && <p role="alert" className="auth-error">{checkoutMessage}</p>}
-      <small className="phone-note">{hd ? 'Free JPG download with a Nexora account.' : 'The purchased download has no watermark.'}</small>
+      <small className="phone-note">{hd ? 'Free JPG downloads with a Nexora account. No watermark.' : 'The purchased download has no watermark.'}</small>
     </div>
   </>;
 }
