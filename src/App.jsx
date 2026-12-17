@@ -75,7 +75,7 @@ function App() {
     if(user&&!user.is_anonymous)supabase.rpc('club_status').then(({data})=>{if(live)setClubStatus(data)});
     return()=>{live=false};
   },[user,clubOpen]);
-  const clubItems=useMemo(()=>new Map(clubStatus?.active?(clubOffer?.items||[]).map(p=>[p.id,p.format||'jpg']):[]),[clubStatus,clubOffer]);
+  const clubItems=useMemo(()=>new Map(clubStatus?.active?(clubOffer?.items||[]).map(p=>[p.id,(p.source_size==='fhd'?'fhd:':'')+(p.format||'jpg')]):[]),[clubStatus,clubOffer]);
   function closeClub(){setClubOpen(false);const url=new URL(location.href);url.searchParams.delete('club');url.searchParams.delete('status');history.replaceState(history.state,'',url);}
 
   const [libraryOpen, setLibraryOpen] = useState(false);

@@ -41,7 +41,7 @@ export default function DownloadOptions({ productId, free = false, wallpaper = f
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(!free && !clubFormat);
-  const { size, format } = clubFormat ? {size:'4k',format:clubFormat} : free ? { size:'4k', format:'jpg' } : selection;
+  const { size, format } = clubFormat ? {size:'4k',format:clubFormat.replace('fhd:','')} : free ? { size:'4k', format:'jpg' } : selection;
 
   useEffect(() => {
     if (free || clubFormat || !supabase) return;
@@ -81,8 +81,8 @@ export default function DownloadOptions({ productId, free = false, wallpaper = f
         if (onRequireSignIn) { onRequireSignIn(); return; }
         throw new Error('Sign in to download this file.');
       }
-      let convert = !free && (selection.virtual === true || Boolean(selection.source));
-      const sourceVariant = selection.source || (convert ? {size:'fhd',format:'png'} : {size,format});
+      let convert = clubFormat?.startsWith('fhd:') || (!free && (selection.virtual === true || Boolean(selection.source)));
+      const sourceVariant = clubFormat?.startsWith('fhd:') ? {size:'fhd',format} : selection.source || (convert ? {size:'fhd',format:'png'} : {size,format});
       const requestVariant = (variant) => fetch('/api/download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
@@ -113,7 +113,7 @@ export default function DownloadOptions({ productId, free = false, wallpaper = f
 
   const formats = variants.filter(item => item.size === size);
   return <div className="download-options">
-    {(free || clubFormat) ? (showFreeDetails && <small>{portrait ? '4K · 2160 × 3840' : '4K · 3840 × 2160'}{free && ' · JPG'}{free && ' · Older images may be upscaled'}</small>) :
+    {(free || clubFormat) ? (showFreeDetails && <small>{portrait ? '4K · 2160 × 3840' : '4K · 3840 × 2160'}{free && ' · JPG'}{(free || clubFormat?.startsWith('fhd:')) && ' · Older images may be upscaled'}</small>) :
       loading ? <small>Loading formats…</small> :
       variants.length === 0 ? <small>No files available yet.</small> : <>
         {!wallpaper && <label>Size<select value={size} disabled={busy} onChange={event => setSelection(variants.find(item => item.size === event.target.value))}>
