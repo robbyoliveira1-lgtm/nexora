@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BookImage, Check, Gem, Search, Share2, X, Send } from 'lucide-react';
 import DownloadOptions from './DownloadOptions.jsx';
 import { supabase } from '../lib/supabase.js';
@@ -6,7 +6,6 @@ import { cleanWallpaperDescription, newestMobileWallpapers, mobileEditionCategor
 import './MobileWallpapers.css';
 
 const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
-const ratios = ['9 / 15', '9 / 16', '9 / 13', '9 / 17', '9 / 14', '9 / 16', '9 / 14'];
 
 export default function MobileWallpapers({ catalog, loading, error, user, onAccount, onDownloadSignIn, onLibrary, buyNow, busy, buying, checkoutMessage, onSelectionChange, authOpen, themeSwitch, clubItems, onClub }) {
   const [selectedId, setSelectedId] = useState(() => mobileProductId(window.location.pathname));
@@ -14,7 +13,6 @@ export default function MobileWallpapers({ catalog, loading, error, user, onAcco
   const [tag, setTag] = useState('All');
   const [tier, setTier] = useState('all');
   const main = useRef(null);
-  const masonry = useRef(null);
   const back = useRef(null);
   const lastTrigger = useRef(null);
   const dialog = useRef(null);
@@ -26,32 +24,6 @@ export default function MobileWallpapers({ catalog, loading, error, user, onAcco
   const shown = useMemo(() => products.filter(p => (tag === 'All' || mobileTag(p) === tag)
     && (tier === 'all' || (tier === 'free' && p.price === 0) || (tier === '4k' && (p.price > 0 || editions.has(p.id + mobileEditionSuffix))))
     && [p.title, cleanWallpaperDescription(p.description), mobileTag(p)].some(s => s.toLowerCase().includes(search.trim().toLowerCase()))), [products, tag, tier, editions, search]);
-
-  // CSS columns fill top-to-bottom. Use a row-first grid with tightly packed
-  // variable-height cards instead, so the newest cards start across the top.
-  useLayoutEffect(() => {
-    const grid = masonry.current;
-    if (!grid || typeof ResizeObserver !== 'function') return;
-    const cards = Array.from(grid.children);
-    const fit = targets => {
-      const styles = getComputedStyle(grid);
-      const gap = Number.parseFloat(styles.getPropertyValue('--phone-row-gap')) || 14;
-      const unit = Number.parseFloat(styles.getPropertyValue('--phone-row-unit')) || 8;
-      const measurements = targets.map(card => [card, 'span ' + Math.max(1, Math.ceil((card.getBoundingClientRect().height + gap) / unit))]);
-      grid.classList.add('phone-packed');
-      for (const [card, span] of measurements) {
-        if (card.style.gridRowEnd !== span) card.style.gridRowEnd = span;
-      }
-    };
-    fit(cards);
-    const observer = new ResizeObserver(entries => fit(entries.map(({target}) => target)));
-    cards.forEach(card => observer.observe(card));
-    return () => {
-      observer.disconnect();
-      grid.classList.remove('phone-packed');
-      cards.forEach(card => card.style.removeProperty('grid-row-end'));
-    };
-  }, [shown, loading, error]);
 
   useEffect(() => {
     function onPop() { setSelectedId(mobileProductId(window.location.pathname)); }
@@ -131,10 +103,10 @@ export default function MobileWallpapers({ catalog, loading, error, user, onAcco
       </div>
       {loading ? <p className="phone-notice">Loading wallpapers…</p> : error ? <p className="phone-notice" role="alert">Couldn’t load wallpapers. Please refresh to try again.</p>
         : missing ? <p className="phone-notice" role="status">That wallpaper isn’t available. <a href={mobileGalleryPath}>Browse the collection</a></p> : null}
-      {!loading && !error && (shown.length ? <ul ref={masonry} className="phone-masonry" aria-label="Mobile wallpapers">
+      {!loading && !error && (shown.length ? <ul className="phone-masonry" aria-label="Mobile wallpapers">
         {shown.map((item, index) => <li key={item.id}>
           <a className="phone-pin" href={wallpaperPath(item.id)} onClick={e => open(e, item.id)}>
-            <span className="phone-art" style={{ aspectRatio: ratios[index % ratios.length] }}>
+            <span className="phone-art">
               {item.cover_image_url && <img src={item.cover_image_url} alt={item.title + ' phone wallpaper preview'} loading={index < 4 ? 'eager' : 'lazy'} decoding="async" />}
               <span className={item.price === 0 ? 'phone-pin-badge free' : 'phone-pin-badge'}>{item.price === 0 ? 'Free 4K' : '4K · ' + money(item.price)}</span>
             </span>
